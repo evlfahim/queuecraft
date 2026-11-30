@@ -63,3 +63,19 @@ describe('prioritizeQueue', () => {
     expect(out[out.length - 1].item.id).toBe('c');
   });
 });
+
+describe('scoreItem edge cases', () => {
+  it('gives priority points for high priority', () => {
+    const r = scoreItem(item({ priority: 'high' }), { now: NOW });
+    expect(r.reasons.some(x => x.code === 'priority')).toBe(true);
+  });
+  it('respects custom weights', () => {
+    const r = scoreItem(item({ due: '2026-11-25' }), { now: NOW, weights: { ...DEFAULT_WEIGHTS, overdue: 100 } });
+    const o = r.reasons.find(x => x.code === 'overdue');
+    expect(o?.points).toBe(100);
+  });
+  it('handles items with no due date', () => {
+    const r = scoreItem(item({}), { now: NOW });
+    expect(r.reasons.some(x => x.code === 'overdue')).toBe(false);
+  });
+});

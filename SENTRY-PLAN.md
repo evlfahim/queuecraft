@@ -34,7 +34,7 @@ Obsidian plugin: wrap the same TypeScript core in an Obsidian sidebar view (View
 - [x] 5. Add quick-add parser: @today/@tomorrow/#tag/+project/30m shortcuts
 - [x] 6. Build local web UI: queue list with reason badges, next-action highlight, done/snooze/reschedule actions
 - [x] 7. Add calendar integration: read local calendar export and surface today's events
-- [ ] 8. Write unit tests for merge, scoring, and parser; run npm test
+- [x] 8. Write unit tests for merge, scoring, and parser; run npm test
 - [ ] 9. Add CLI: queuecraft next / queuecraft list / queuecraft add
 - [ ] 10. Package core as a library (tsc build, exports)
 - [ ] 11. Create Obsidian plugin skeleton: manifest, main.ts, sidebar view using the core

@@ -40,3 +40,27 @@ describe('parseQuickAdd', () => {
     expect(parseQuickAdd('X @next-week', NOW).due).toBe('2026-12-07');
   });
 });
+
+describe('parseQuickAdd edge cases', () => {
+  it('handles empty input', () => {
+    const r = parseQuickAdd('', NOW);
+    expect(r.title).toBe('');
+    expect(r.tags).toEqual([]);
+  });
+  it('handles @day-after and @in-3-days', () => {
+    expect(parseQuickAdd('X @day-after', NOW).due).toBe('2026-12-02');
+    expect(parseQuickAdd('X @in-3-days', NOW).due).toBe('2026-12-03');
+  });
+  it('keeps unknown @tokens in title', () => {
+    const r = parseQuickAdd('Email @someone about it', NOW);
+    expect(r.title).toContain('@someone');
+  });
+  it('parses multiple tags and keeps title order', () => {
+    const r = parseQuickAdd('Buy milk #home #errands', NOW);
+    expect(r.tags).toEqual(['home', 'errands']);
+    expect(r.title).toBe('Buy milk');
+  });
+  it('parses !low priority', () => {
+    expect(parseQuickAdd('X !low', NOW).priority).toBe('low');
+  });
+});

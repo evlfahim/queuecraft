@@ -42,3 +42,27 @@ describe('scanDataFolder', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });
+
+describe('merge edge cases', () => {
+  it('taskToQueueItem maps fields', () => {
+    const q = taskToQueueItem({ id: 't', title: 'T', done: false, tags: ['x'], priority: 'high', source: 'todo', due: '2026-12-01' });
+    expect(q.kind).toBe('task');
+    expect(q.due).toBe('2026-12-01');
+  });
+  it('eventToQueueItem maps event', () => {
+    const q = eventToQueueItem({ id: 'e', title: 'M', start: '2026-11-30T10:00', allDay: false, tags: [] });
+    expect(q.kind).toBe('event');
+    expect(q.due).toBe('2026-11-30T10:00');
+  });
+  it('noteToQueueItem maps note', () => {
+    const q = noteToQueueItem({ id: 'n', title: 'N', path: 'p', tags: [], body: '', tasks: [] });
+    expect(q.kind).toBe('note');
+  });
+  it('sortQueue puts undated after dated', () => {
+    const q = sortQueue([
+      { kind: 'task', id: 'a', title: 'a', tags: [], priority: 'high', source: 'todo', done: false, raw: {} as any },
+      { kind: 'task', id: 'b', title: 'b', tags: [], priority: 'low', source: 'todo', done: false, due: '2026-12-01', raw: {} as any },
+    ]);
+    expect(q[0].id).toBe('b');
+  });
+});
