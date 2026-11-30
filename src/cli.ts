@@ -4,14 +4,16 @@ import { scanDataFolder } from './core/scan.js';
 import { prioritizeQueue } from './core/score.js';
 import { loadState, applyOverrides } from './core/state.js';
 import { appendQuickAdd } from './core/add.js';
+import { loadSettings } from './core/settings.js';
 
 const ROOT = process.env.QUEUECRAFT_DATA ?? join(process.cwd(), 'data');
 
 function buildQueue(contextTags: string[]) {
-  const scan = scanDataFolder(ROOT);
+  const settings = loadSettings(ROOT);
+  const scan = scanDataFolder(ROOT, { dataFolder: settings.dataFolder });
   const state = loadState(ROOT);
   const items = applyOverrides(scan.queue, state);
-  return prioritizeQueue(items, { contextTags });
+  return prioritizeQueue(items, { contextTags, weights: settings.weights, waitingTags: settings.waitingTags });
 }
 
 function parseArgs(argv: string[]): { cmd: string; args: string[]; flags: Record<string, string | true> } {
@@ -57,7 +59,8 @@ function cmdList(flags: Record<string, string | true>) {
 function cmdAdd(args: string[]) {
   const text = args.join(' ').trim();
   if (!text) { console.error('Usage: queuecraft add <text with @date/#tag/+project>'); process.exit(1); }
-  const result = appendQuickAdd(ROOT, text);
+  const settings = loadSettings(ROOT);
+  const result = appendQuickAdd(ROOT, text, { dataFolder: settings.dataFolder });
   console.log(`Added: ${result.title}${result.due ? ` (due ${result.due})` : ''}`);
 }
 

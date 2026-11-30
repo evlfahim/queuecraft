@@ -3,10 +3,11 @@ import { join } from 'node:path';
 import { parseQuickAdd } from './quickadd.js';
 
 /** Append a quick-add line to todos/quickadd.md in the data folder. Returns the parsed result. */
-export function appendQuickAdd(root: string, text: string): { title: string; due?: string } {
+export function appendQuickAdd(root: string, text: string, opts: { dataFolder?: string } = {}): { title: string; due?: string } {
   const parsed = parseQuickAdd(text);
   if (!parsed.title) throw new Error('Empty quick-add');
-  const dir = join(root, 'todos');
+  const base = opts.dataFolder && opts.dataFolder !== '.' ? join(root, opts.dataFolder) : root;
+  const dir = join(base, 'todos');
   mkdirSync(dir, { recursive: true });
   const file = join(dir, 'quickadd.md');
   const tags = parsed.tags.map(t => `#${t}`).join(' ');

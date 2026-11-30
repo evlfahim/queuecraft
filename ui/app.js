@@ -119,3 +119,35 @@ inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
 contextEl.addEventListener('change', load);
 
 load();
+
+const W_KEYS = ['overdue','dueToday','dueSoon','context','waiting','eventToday','priorityHigh','priorityMedium','priorityLow'];
+async function loadSettings() {
+  const res = await fetch('/api/settings');
+  if (!res.ok) return;
+  const s = await res.json();
+  document.getElementById('set-folder').value = s.dataFolder ?? '.';
+  document.getElementById('set-waiting').value = (s.waitingTags ?? []).join(', ');
+  for (const k of W_KEYS) {
+    const el = document.getElementById('w-' + k);
+    if (el) el.value = s.weights?.[k] ?? '';
+  }
+}
+async function saveSettings() {
+  const weights = {};
+  for (const k of W_KEYS) {
+    const v = parseInt(document.getElementById('w-' + k).value, 10);
+    if (!Number.isNaN(v)) weights[k] = v;
+  }
+  const waitingTags = document.getElementById('set-waiting').value.split(',').map(x => x.trim()).filter(Boolean);
+  const res = await fetch('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dataFolder: document.getElementById('set-folder').value.trim() || '.', waitingTags, weights }),
+  });
+  const status = document.getElementById('settings-status');
+  if (res.ok) { status.textContent = 'Saved'; await load(); }
+  else status.textContent = 'Error';
+  setTimeout(() => { status.textContent = ''; }, 2000);
+}
+document.getElementById('settings-save').addEventListener('click', saveSettings);
+loadSettings();

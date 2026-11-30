@@ -9,11 +9,60 @@ import type { QueueItem, Task, Note, CalendarEvent } from '../src/core/types.js'
 
 const VIEW_TYPE = 'queuecraft-view';
 
+import { DEFAULT_WEIGHTS } from '../src/core/score.js';
+
 export interface QueueCraftSettings {
   dataFolder: string;
+  weights: Record<string, number>;
+  waitingTags: string[];
 }
 
-const DEFAULT_SETTINGS: QueueCraftSettings = { dataFolder: 'QueueCraft' };
+const DEFAULT_SETTINGS: QueueCraftSettings = {
+  dataFolder: 'QueueCraft',
+  weights: { ...DEFAULT_WEIGHTS },
+  waitingTags: ['waiting'],
+};
+
+import { PluginSettingTab, Setting, App } from 'obsidian';
+
+class QueueCraftSettingTab extends PluginSettingTab {
+  plugin: QueueCraftPlugin;
+  constructor(app: App, plugin: QueueCraftPlugin) { super(app, plugin as any); this.plugin = plugin; }
+  display() {
+    const { containerEl } = this;
+    containerEl.empty();
+    new Setting(containerEl)
+      .setName('Data folder')
+      .setDesc('Vault folder containing todos/, notes/, calendar/')
+      .addText(t => t.setValue(this.plugin.settings.dataFolder).onChange(async v => {
+        this.plugin.settings.dataFolder = v.trim() || 'QueueCraft';
+        await this.plugin.saveSettings();
+        this.plugin.refreshViews();
+      }));
+    new Setting(containerEl)
+      .setName('Waiting tags')
+      .setDesc('Comma-separated tags that mark an item as waiting')
+      .addText(t => t.setValue(this.plugin.settings.waitingTags.join(', ')).onChange(async v => {
+        this.plugin.settings.waitingTags = v.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+        await this.plugin.saveSettings();
+        this.plugin.refreshViews();
+      }));
+    new Setting(containerEl)
+      .setName('Scoring weights')
+      .setDesc('Overdue / due today / due soon / context / waiting / event today / high / medium / low')
+      .addText(t => t.setValue(Object.entries(this.plugin.settings.weights).map(([k,v]) => `${k}=${v}`).join(', ')).onChange(async v => {
+        const weights: Record<string, number> = {};
+        for (const part of v.split(',')) {
+          const [k, val] = part.split('=').map(x => x?.trim());
+          const n = Number(val);
+          if (k && !Number.isNaN(n)) weights[k] = n;
+        }
+        this.plugin.settings.weights = { ...this.plugin.settings.weights, ...weights };
+        await this.plugin.saveSettings();
+        this.plugin.refreshViews();
+      }));
+  }
+}
 
 export default class QueueCraftPlugin extends Plugin {
   settings: QueueCraftSettings = { ...DEFAULT_SETTINGS };
@@ -21,6 +70,7 @@ export default class QueueCraftPlugin extends Plugin {
   async onload() {
     await this.loadSettings();
     this.registerView(VIEW_TYPE, (leaf) => new QueueCraftView(leaf, this));
+    this.addSettingTab(new QueueCraftSettingTab(this.app, this));
     this.addRibbonIcon('list-checks', 'QueueCraft', () => {
       this.activateView();
     });
@@ -42,7 +92,11 @@ export default class QueueCraftPlugin extends Plugin {
 
   async loadSettings() {
     const data = await this.loadData();
-    this.settings = { ...DEFAULT_SETTINGS, ...(data ?? {}) };
+    this.settings = {
+      dataFolder: data?.dataFolder ?? DEFAULT_SETTINGS.dataFolder,
+      weights: { ...DEFAULT_SETTINGS.weights, ...(data?.weights ?? {}) },
+      waitingTags: Array.isArray(data?.waitingTags) ? data.waitingTags : [...DEFAULT_SETTINGS.waitingTags],
+    };
   }
 
   async saveSettings() {
@@ -131,7 +185,7 @@ class QueueCraftView extends ItemView {
     }
 
     const queue = mergeInbox({ tasks, notes, events });
-    this.items = prioritizeQueue(queue, { contextTags: this.contextTags });
+    this.items = prioritizeQueue(queue, { contextTags: this.contextTags, weights: this.plugin.settings.weights, waitingTags: this.plugin.settings.waitingTags });
     this.render();
   }
 

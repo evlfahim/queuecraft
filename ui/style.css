@@ -36,3 +36,10 @@ h2 { font-size:1rem; color:var(--muted); text-transform:uppercase; letter-spacin
 .today-list li { display:flex; gap:10px; align-items:baseline; font-size:0.9rem; }
 .today-list .time { font-variant-numeric:tabular-nums; color:#6b7280; min-width:64px; }
 .today-list .loc { color:#6b7280; font-size:0.8rem; }
+.settings { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.settings label { display: block; margin: 6px 0; font-size: 13px; }
+.settings input[type=text], .settings input[type=number] { padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; }
+.settings .weights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.settings .weights label { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+.settings .weights input { width: 70px; }
+#settings-status { margin-left: 8px; color: #059669; font-size: 12px; }

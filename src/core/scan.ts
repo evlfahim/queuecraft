@@ -25,24 +25,25 @@ export interface ScanResult extends InboxInput {
 }
 
 /** Scan a data folder: todos/, notes/, calendar/ (.md or .json) into a merged queue. */
-export function scanDataFolder(root: string): ScanResult {
+export function scanDataFolder(root: string, opts: { dataFolder?: string } = {}): ScanResult {
+  const base = opts.dataFolder && opts.dataFolder !== '.' ? join(root, opts.dataFolder) : root;
   const tasks: Task[] = [];
   const notes: Note[] = [];
   const events: CalendarEvent[] = [];
 
-  for (const f of listFiles(join(root, 'todos'), ['.md', '.json'])) {
+  for (const f of listFiles(join(base, 'todos'), ['.md', '.json'])) {
     const content = readFileSync(f, 'utf8');
-    const rel = relative(root, f);
+    const rel = relative(base, f);
     if (f.endsWith('.json')) tasks.push(...parseTasksJson(content).map(t => ({ ...t, sourceFile: rel })));
     else tasks.push(...parseTasksMarkdown(content, rel));
   }
-  for (const f of listFiles(join(root, 'notes'), ['.md'])) {
+  for (const f of listFiles(join(base, 'notes'), ['.md'])) {
     const content = readFileSync(f, 'utf8');
     notes.push(parseNotesMarkdown(content, relative(root, f)));
   }
-  for (const f of listFiles(join(root, 'calendar'), ['.md', '.json', '.ics'])) {
+  for (const f of listFiles(join(base, 'calendar'), ['.md', '.json', '.ics'])) {
     const content = readFileSync(f, 'utf8');
-    const rel = relative(root, f);
+    const rel = relative(base, f);
     if (f.endsWith('.json')) events.push(...parseEventsJson(content));
     else if (f.endsWith('.ics')) events.push(...parseIcs(content));
     else events.push(...parseEventsMarkdown(content, rel));

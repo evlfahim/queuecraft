@@ -45,6 +45,7 @@ export interface ScoreOptions {
   now?: Date;
   contextTags?: string[]; // tags considered relevant right now
   weights?: Partial<ScoringWeights>;
+  waitingTags?: string[]; // tags that mark an item as waiting
 }
 
 const PRIORITY_POINTS: Record<Priority, keyof ScoringWeights> = {
@@ -114,9 +115,13 @@ export function scoreItem(item: QueueItem, opts: ScoreOptions = {}): ScoreResult
     }
   }
 
-  // Waiting on someone
+  // Waiting on someone or tagged waiting
+  const waitingTags = (opts.waitingTags ?? []).map(t => t.toLowerCase());
+  const tagWait = waitingTags.length > 0 && item.tags.some(t => waitingTags.includes(t.toLowerCase()));
   if (item.waitingOn) {
     add('waiting', `Waiting on ${item.waitingOn}`, weights.waiting);
+  } else if (tagWait) {
+    add('waiting', 'Waiting', weights.waiting);
   }
 
   return { score, reasons };

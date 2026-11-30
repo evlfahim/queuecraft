@@ -19,6 +19,24 @@
   <section class="context">
     <label>Context tags: <input id="context-input" type="text" placeholder="work, home" /></label>
   </section>
+  <section id="settings" class="settings">
+    <h2>Settings</h2>
+    <label>Data folder: <input id="set-folder" type="text" placeholder="." /></label>
+    <label>Waiting tags: <input id="set-waiting" type="text" placeholder="waiting" /></label>
+    <div class="weights">
+      <label>Overdue <input id="w-overdue" type="number" /></label>
+      <label>Due today <input id="w-dueToday" type="number" /></label>
+      <label>Due soon <input id="w-dueSoon" type="number" /></label>
+      <label>Context <input id="w-context" type="number" /></label>
+      <label>Waiting <input id="w-waiting" type="number" /></label>
+      <label>Event today <input id="w-eventToday" type="number" /></label>
+      <label>High <input id="w-priorityHigh" type="number" /></label>
+      <label>Medium <input id="w-priorityMedium" type="number" /></label>
+      <label>Low <input id="w-priorityLow" type="number" /></label>
+    </div>
+    <button id="settings-save">Save settings</button>
+    <span id="settings-status"></span>
+  </section>
   <section id="today" class="today" hidden>
   <h2>Today's events</h2>
   <ul id="today-list" class="today-list"></ul>

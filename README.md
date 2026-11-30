@@ -83,3 +83,21 @@ npm run plugin:check   # typecheck plugin + core
 ```
 
 Install: copy `plugin/manifest.json`, `plugin/main.js`, `plugin/styles.css` into `<vault>/.obsidian/plugins/queuecraft/`, then enable QueueCraft in Obsidian settings. The view reads `QueueCraft/todos`, `QueueCraft/notes`, `QueueCraft/calendar` inside the vault and renders the prioritized queue with reason badges, quick-add, and done/snooze/reschedule actions.
+
+## Settings
+
+QueueCraft reads `.queuecraft-settings.json` in the data folder (created on first save):
+
+```json
+{
+  "dataFolder": ".",
+  "weights": { "overdue": 60, "dueToday": 35, "dueSoon": 20, "context": 15, "waiting": -12, "eventToday": 25, "priorityHigh": 30, "priorityMedium": 15, "priorityLow": 5, "done": -100 },
+  "waitingTags": ["waiting"]
+}
+```
+
+- `dataFolder`: subfolder (relative to the data root) containing `todos/`, `notes/`, `calendar/`. `.` means the root itself.
+- `weights`: scoring weights; any subset may be overridden.
+- `waitingTags`: tags that mark an item as waiting (penalized).
+
+The web UI has a Settings section (data folder, waiting tags, weights). The Obsidian plugin has a Settings tab with the same options. The CLI and server both load settings automatically.
