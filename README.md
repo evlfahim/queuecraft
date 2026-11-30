@@ -46,3 +46,22 @@ Or install the `queuecraft` bin (`npm link`) and run `queuecraft next|list|add`.
 - `ui/` — static web UI (index.html, style.css, app.js)
 - `data/` — local data folder (todos/, notes/, calendar/)
 - `test/` — Vitest unit tests
+
+## Library usage
+
+QueueCraft's core is a pure TypeScript library (no UI, no side effects):
+
+```bash
+npm install queuecraft
+```
+
+```ts
+import { scanDataFolder, prioritizeQueue, parseQuickAdd } from 'queuecraft';
+
+const items = scanDataFolder('./data');
+const ranked = prioritizeQueue(items, { contextTags: ['work'] });
+console.log(ranked[0]); // next action + reasons
+```
+
+The package ships `dist/core` (JS + `.d.ts`) with an `exports` map (`.` and `./core`).
+Run `npm run build` to rebuild; `npm pack` produces the tarball.

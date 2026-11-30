@@ -2,7 +2,7 @@
   "name": "queuecraft",
   "version": "1.0.0",
   "description": "Local-first next-action queue",
-  "main": "dist/core/index.js",
+  "main": "./dist/core/index.js",
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
@@ -11,7 +11,9 @@
     "start": "node dist/server.js",
     "ui": "node dist/server.js",
     "dev:ui": "node dist/server.js",
-    "cli": "node dist/cli.js"
+    "cli": "node dist/cli.js",
+    "prepack": "npm run build",
+    "clean": "rm -rf dist"
   },
   "keywords": [],
   "author": "",
@@ -22,8 +24,28 @@
     "vitest": "^5.1.2"
   },
   "type": "module",
-  "types": "dist/core/index.d.ts",
+  "types": "./dist/core/index.d.ts",
   "bin": {
     "queuecraft": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/core",
+    "dist/cli.js",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
   }
 }
