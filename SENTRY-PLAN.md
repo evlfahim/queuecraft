@@ -41,3 +41,7 @@ Obsidian plugin: wrap the same TypeScript core in an Obsidian sidebar view (View
 - [x] 12. Wire plugin to vault files: read/write Markdown via Obsidian API
 - [x] 13. Add settings: data folder, scoring weights, waiting-tag config
 - [x] 14. Write README: how to run locally, how to install/build the Obsidian plugin
+- [ ] 15. Deduplicate calendar events across .md/.ics sources by title+date and add a dedup test
+- [ ] 16. Strip @date/#tag/+project/!priority tokens from the title when CLI/API add appends a task
+- [ ] 17. Handle server 'error' event (EADDRINUSE) with a friendly message and non-zero exit
+- [ ] 18. Add .queuecraft-settings.json to .gitignore or document it
