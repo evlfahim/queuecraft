@@ -27,7 +27,7 @@ TypeScript/Node core library (pure functions, no UI) with a small local web UI (
 Obsidian plugin: wrap the same TypeScript core in an Obsidian sidebar view (View class) reading/writing the vault's Markdown files; core stays UI-agnostic so the plugin is a thin shell
 
 ## Steps
-- [ ] 1. Set up project: npm init, TypeScript, Vitest, folder structure (src/core, src/ui)
+- [x] 1. Set up project: npm init, TypeScript, Vitest, folder structure (src/core, src/ui)
 - [ ] 2. Define data model: Task, Note, CalendarEvent types and Markdown/JSON loaders
 - [ ] 3. Implement inbox merge: scan todos/notes/calendar files into a single item list
 - [ ] 4. Implement prioritization engine: scoring function with reasons (due soon, overdue, context, waiting)
