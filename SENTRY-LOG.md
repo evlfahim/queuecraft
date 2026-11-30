@@ -1,0 +1,2 @@
+- 2026-11-30 19:43 Step 1 done: Project scaffolded: npm init (queuecraft, ESM), TypeScript (strict, tsc build to dist/), Vitest (test/**/*.test.ts), folder structure src/core, src/ui, test/. Verified: tsc build passes, vitest runs (smoke test passes).
+- 2026-11-30 19:50 Step 2 done: Data model (Task, Note, CalendarEvent, QueueItem, Priority) in src/core/types.ts; loaders in src/core/loaders.ts (JSON + Markdown with frontmatter, checklist items, inline #tags/+project). 7 unit tests pass; tsc build passes.
