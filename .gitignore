@@ -31,3 +31,5 @@ __pycache__/
 .DS_Store
 plugin/main.js
 plugin/main.js.map
+# local QueueCraft settings (created on first save)
+.queuecraft-settings.json

@@ -113,4 +113,6 @@ QueueCraft reads `.queuecraft-settings.json` in the data folder (created on firs
 - `weights`: scoring weights; any subset may be overridden.
 - `waitingTags`: tags that mark an item as waiting (penalized).
 
+The settings file is git-ignored (`.queuecraft-settings.json`) since it is local user state.
+
 The web UI has a Settings section (data folder, waiting tags, weights). The Obsidian plugin has a Settings tab with the same options. The CLI and server both load settings automatically.
