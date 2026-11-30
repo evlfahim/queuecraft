@@ -1,0 +1,9 @@
+.queuecraft-view { padding: 8px; font-size: 13px; }
+.queuecraft-item { border: 1px solid var(--background-modifier-border); border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+.queuecraft-item.next { border-color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
+.queuecraft-title { font-weight: 600; margin-bottom: 4px; }
+.queuecraft-badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: var(--background-modifier-hover); margin-right: 4px; }
+.queuecraft-next-label { color: var(--interactive-accent); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+.queuecraft-actions button { margin-right: 4px; font-size: 11px; }
+.queuecraft-add { display: flex; gap: 4px; margin-bottom: 8px; }
+.queuecraft-add input { flex: 1; }

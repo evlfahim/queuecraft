@@ -65,3 +65,21 @@ console.log(ranked[0]); // next action + reasons
 
 The package ships `dist/core` (JS + `.d.ts`) with an `exports` map (`.` and `./core`).
 Run `npm run build` to rebuild; `npm pack` produces the tarball.
+
+## Obsidian plugin (skeleton)
+
+The Obsidian plugin lives in `plugin/` and wraps the same TypeScript core.
+
+- `plugin/manifest.json` — plugin manifest
+- `plugin/main.ts` — `QueueCraftPlugin` (ribbon icon + command) and `QueueCraftView` (sidebar `ItemView`)
+- `plugin/styles.css` — sidebar styles
+- `plugin/main.js` — bundled output (built by `npm run plugin:build`)
+
+Build:
+
+```sh
+npm run plugin:build   # esbuild bundle -> plugin/main.js
+npm run plugin:check   # typecheck plugin + core
+```
+
+Install: copy `plugin/manifest.json`, `plugin/main.js`, `plugin/styles.css` into `<vault>/.obsidian/plugins/queuecraft/`, then enable QueueCraft in Obsidian settings. The view reads `QueueCraft/todos`, `QueueCraft/notes`, `QueueCraft/calendar` inside the vault and renders the prioritized queue with reason badges, quick-add, and done/snooze/reschedule actions.

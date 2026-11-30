@@ -1,0 +1,9 @@
+{
+  "id": "queuecraft",
+  "name": "QueueCraft",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Local-first next-action queue: merges todos, notes and calendar into one prioritized list with reasons.",
+  "author": "QueueCraft",
+  "isDesktopOnly": false
+}

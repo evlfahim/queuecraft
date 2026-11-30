@@ -37,7 +37,7 @@ Obsidian plugin: wrap the same TypeScript core in an Obsidian sidebar view (View
 - [x] 8. Write unit tests for merge, scoring, and parser; run npm test
 - [x] 9. Add CLI: queuecraft next / queuecraft list / queuecraft add
 - [x] 10. Package core as a library (tsc build, exports)
-- [ ] 11. Create Obsidian plugin skeleton: manifest, main.ts, sidebar view using the core
+- [x] 11. Create Obsidian plugin skeleton: manifest, main.ts, sidebar view using the core
 - [ ] 12. Wire plugin to vault files: read/write Markdown via Obsidian API
 - [ ] 13. Add settings: data folder, scoring weights, waiting-tag config
 - [ ] 14. Write README: how to run locally, how to install/build the Obsidian plugin

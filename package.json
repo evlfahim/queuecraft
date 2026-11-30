@@ -13,13 +13,17 @@
     "dev:ui": "node dist/server.js",
     "cli": "node dist/cli.js",
     "prepack": "npm run build",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "plugin:build": "node plugin/build.mjs",
+    "plugin:check": "tsc -p plugin/tsconfig.json"
   },
   "keywords": [],
   "author": "",
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.14.4",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
