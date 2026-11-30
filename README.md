@@ -1,0 +1,35 @@
+# QueueCraft
+
+Local-first next-action queue that merges inbox, todos, notes and calendar into one prioritized list, explaining in plain language why each item is next.
+
+## Run locally
+
+```bash
+npm install
+npm run build
+npm start          # serves UI on http://localhost:4173
+```
+
+Data lives in `data/` (todos/, notes/, calendar/) as Markdown/JSON. Override with `QUEUECRAFT_DATA=/path/to/folder` and `PORT=8080`.
+
+## Features
+
+- Unified inbox: todos + notes (incl. checklist tasks) + calendar events
+- Explainable prioritization: each item shows reasons (overdue, due-today, due-soon, context match, waiting-on, event-today, priority)
+- Quick-add with `@today`/`@tomorrow`/`@in-3-days`/`#tag`/`+project`/`30m`/`!high`/`~waitingOn`
+- Daily view with next-action highlight and one-click done/snooze/reschedule
+- Local-first: plain Markdown/JSON, no cloud account
+
+## Scripts
+
+- `npm run build` — compile TypeScript to dist/
+- `npm test` — run Vitest suite
+- `npm start` — run the local web UI server
+
+## Project layout
+
+- `src/core/` — pure TypeScript core (types, loaders, merge, scan, score, quickadd, actions, state)
+- `src/server.ts` — local HTTP server (API + static UI)
+- `ui/` — static web UI (index.html, style.css, app.js)
+- `data/` — local data folder (todos/, notes/, calendar/)
+- `test/` — Vitest unit tests

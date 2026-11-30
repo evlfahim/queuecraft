@@ -7,7 +7,10 @@
     "build": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
-    "dev": "vite"
+    "dev": "vite",
+    "start": "node dist/server.js",
+    "ui": "node dist/server.js",
+    "dev:ui": "node dist/server.js"
   },
   "keywords": [],
   "author": "",

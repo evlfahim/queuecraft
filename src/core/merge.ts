@@ -1,4 +1,4 @@
-import type { Task, Note, CalendarEvent, QueueItem, Priority } from './types';
+import type { Task, Note, CalendarEvent, QueueItem, Priority } from './types.js';
 
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 

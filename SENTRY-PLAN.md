@@ -32,7 +32,7 @@ Obsidian plugin: wrap the same TypeScript core in an Obsidian sidebar view (View
 - [x] 3. Implement inbox merge: scan todos/notes/calendar files into a single item list
 - [x] 4. Implement prioritization engine: scoring function with reasons (due soon, overdue, context, waiting)
 - [x] 5. Add quick-add parser: @today/@tomorrow/#tag/+project/30m shortcuts
-- [ ] 6. Build local web UI: queue list with reason badges, next-action highlight, done/snooze/reschedule actions
+- [x] 6. Build local web UI: queue list with reason badges, next-action highlight, done/snooze/reschedule actions
 - [ ] 7. Add calendar integration: read local calendar export and surface today's events
 - [ ] 8. Write unit tests for merge, scoring, and parser; run npm test
 - [ ] 9. Add CLI: queuecraft next / queuecraft list / queuecraft add

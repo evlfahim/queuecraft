@@ -1,0 +1,113 @@
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { join, extname, normalize } from 'node:path';
+import { scanDataFolder } from './core/scan.js';
+import { prioritizeQueue } from './core/score.js';
+import { parseQuickAdd } from './core/quickadd.js';
+import { applyAction } from './core/actions.js';
+import { loadState, saveState, applyOverrides } from './core/state.js';
+import type { QueueItem } from './core/types.js';
+
+const PORT = Number(process.env.PORT ?? 4173);
+const ROOT = process.env.QUEUECRAFT_DATA ?? join(process.cwd(), 'data');
+const UI_DIR = join(process.cwd(), 'ui');
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+};
+
+function send(res: any, status: number, body: string, type = 'application/json') {
+  res.writeHead(status, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*' });
+  res.end(body);
+}
+
+function readBody(req: any): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (c: Buffer) => { data += c; if (data.length > 1e6) reject(new Error('too large')); });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+
+function buildQueue(contextTags: string[]) {
+  const scan = scanDataFolder(ROOT);
+  const state = loadState(ROOT);
+  const items = applyOverrides(scan.queue, state);
+  const scored = prioritizeQueue(items, { contextTags });
+  return scored.map(({ item, score, reasons }) => ({
+    ...item,
+    score,
+    reasons: reasons.map(r => ({ code: r.code, label: r.label, points: r.points })),
+  }));
+}
+
+function appendQuickAdd(text: string): void {
+  const parsed = parseQuickAdd(text);
+  if (!parsed.title) throw new Error('Empty quick-add');
+  const dir = join(ROOT, 'todos');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, 'quickadd.md');
+  const tags = parsed.tags.map(t => `#${t}`).join(' ');
+  const proj = parsed.project ? `+${parsed.project}` : '';
+  const line = `- [ ] ${parsed.title} ${tags} ${proj}`.replace(/\s+/g, ' ').trim();
+  const meta: string[] = [];
+  if (parsed.due) meta.push(`  due: ${parsed.due}`);
+  if (parsed.priority) meta.push(`  priority: ${parsed.priority}`);
+  if (parsed.waitingOn) meta.push(`  waiting-on: ${parsed.waitingOn}`);
+  const block = meta.length ? `${line}\n${meta.join('\n')}\n` : `${line}\n`;
+  const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  writeFileSync(file, existing + block);
+}
+
+const server = createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    if (req.method === 'GET' && url.pathname === '/api/queue') {
+      const context = (url.searchParams.get('context') ?? '').split(',').map(s => s.trim()).filter(Boolean);
+      return send(res, 200, JSON.stringify({ items: buildQueue(context), root: ROOT }));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/action') {
+      const body = JSON.parse(await readBody(req));
+      const { id, action, date } = body ?? {};
+      if (!id || !action) return send(res, 400, JSON.stringify({ error: 'id and action required' }));
+      const scan = scanDataFolder(ROOT);
+      const state = loadState(ROOT);
+      const items = applyOverrides(scan.queue, state);
+      const item = items.find(i => i.id === id);
+      if (!item) return send(res, 404, JSON.stringify({ error: 'item not found' }));
+      const patch = applyAction(item, action, { date });
+      state.overrides[id] = patch;
+      saveState(ROOT, state);
+      const context = (url.searchParams.get('context') ?? '').split(',').map(s => s.trim()).filter(Boolean);
+      return send(res, 200, JSON.stringify({ items: buildQueue(context) }));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/add') {
+      const body = JSON.parse(await readBody(req));
+      const text = String(body?.text ?? '').trim();
+      if (!text) return send(res, 400, JSON.stringify({ error: 'text required' }));
+      appendQuickAdd(text);
+      const context = (url.searchParams.get('context') ?? '').split(',').map(s => s.trim()).filter(Boolean);
+      return send(res, 200, JSON.stringify({ items: buildQueue(context) }));
+    }
+    if (req.method === 'GET') {
+      let path = url.pathname === '/' ? '/index.html' : url.pathname;
+      const safe = normalize(path).replace(/^(\.\.[/\\])+/, '');
+      const file = join(UI_DIR, safe);
+      if (!file.startsWith(UI_DIR) || !existsSync(file)) return send(res, 404, 'Not found', 'text/plain');
+      const content = readFileSync(file);
+      return send(res, 200, content.toString('utf8'), MIME[extname(file)] ?? 'application/octet-stream');
+    }
+    send(res, 405, 'Method not allowed', 'text/plain');
+  } catch (err: any) {
+    send(res, 500, JSON.stringify({ error: err?.message ?? 'internal error' }));
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`QueueCraft UI on http://localhost:${PORT} (data: ${ROOT})`);
+});

@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import type { Task, Note, CalendarEvent } from './types';
+import type { Task, Note, CalendarEvent } from './types.js';
 import {
   parseTasksJson, parseTasksMarkdown, parseNotesMarkdown,
   parseEventsJson, parseEventsMarkdown,
-} from './loaders';
-import { mergeInbox, type InboxInput } from './merge';
-import type { QueueItem } from './types';
+} from './loaders.js';
+import { mergeInbox, type InboxInput } from './merge.js';
+import type { QueueItem } from './types.js';
 
 function listFiles(dir: string, exts: string[]): string[] {
   if (!existsSync(dir)) return [];

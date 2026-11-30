@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>QueueCraft</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<header>
+  <h1>QueueCraft</h1>
+  <p class="tagline">Local-first next-action queue</p>
+</header>
+<main>
+  <section class="quickadd">
+    <input id="quickadd-input" type="text" placeholder="Quick-add: e.g. Call dentist @tomorrow #health +home !high" autocomplete="off" />
+    <button id="quickadd-btn">Add</button>
+  </section>
+  <section class="context">
+    <label>Context tags: <input id="context-input" type="text" placeholder="work, home" /></label>
+  </section>
+  <section id="next-action" class="next-action" hidden></section>
+  <section>
+    <h2>Queue</h2>
+    <ul id="queue" class="queue"></ul>
+    <p id="empty" class="empty" hidden>Queue is empty. Add something above.</p>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

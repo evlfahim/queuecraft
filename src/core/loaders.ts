@@ -1,4 +1,4 @@
-import type { Task, Note, CalendarEvent, Priority } from './types';
+import type { Task, Note, CalendarEvent, Priority } from './types.js';
 
 function parsePriority(v: unknown): Priority {
   return v === 'low' || v === 'high' ? v : 'medium';

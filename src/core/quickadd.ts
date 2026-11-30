@@ -1,4 +1,4 @@
-import type { Priority } from './types';
+import type { Priority } from './types.js';
 
 export interface QuickAddResult {
   title: string;

@@ -1,4 +1,4 @@
-import type { QueueItem, Priority } from './types';
+import type { QueueItem, Priority } from './types.js';
 
 export interface ScoringWeights {
   overdue: number;
