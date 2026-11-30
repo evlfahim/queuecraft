@@ -1,0 +1,51 @@
+import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import type { Task, Note, CalendarEvent } from './types';
+import {
+  parseTasksJson, parseTasksMarkdown, parseNotesMarkdown,
+  parseEventsJson, parseEventsMarkdown,
+} from './loaders';
+import { mergeInbox, type InboxInput } from './merge';
+import type { QueueItem } from './types';
+
+function listFiles(dir: string, exts: string[]): string[] {
+  if (!existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const p = join(dir, entry);
+    if (statSync(p).isDirectory()) continue;
+    if (exts.some(e => entry.toLowerCase().endsWith(e))) out.push(p);
+  }
+  return out.sort();
+}
+
+export interface ScanResult extends InboxInput {
+  queue: QueueItem[];
+}
+
+/** Scan a data folder: todos/, notes/, calendar/ (.md or .json) into a merged queue. */
+export function scanDataFolder(root: string): ScanResult {
+  const tasks: Task[] = [];
+  const notes: Note[] = [];
+  const events: CalendarEvent[] = [];
+
+  for (const f of listFiles(join(root, 'todos'), ['.md', '.json'])) {
+    const content = readFileSync(f, 'utf8');
+    const rel = relative(root, f);
+    if (f.endsWith('.json')) tasks.push(...parseTasksJson(content).map(t => ({ ...t, sourceFile: rel })));
+    else tasks.push(...parseTasksMarkdown(content, rel));
+  }
+  for (const f of listFiles(join(root, 'notes'), ['.md'])) {
+    const content = readFileSync(f, 'utf8');
+    notes.push(parseNotesMarkdown(content, relative(root, f)));
+  }
+  for (const f of listFiles(join(root, 'calendar'), ['.md', '.json'])) {
+    const content = readFileSync(f, 'utf8');
+    const rel = relative(root, f);
+    if (f.endsWith('.json')) events.push(...parseEventsJson(content));
+    else events.push(...parseEventsMarkdown(content, rel));
+  }
+
+  const input: InboxInput = { tasks, notes, events };
+  return { ...input, queue: mergeInbox(input) };
+}
