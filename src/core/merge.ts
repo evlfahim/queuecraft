@@ -78,6 +78,24 @@ export function mergeInbox(input: InboxInput): QueueItem[] {
     items.push(noteToQueueItem(n));
     for (const t of n.tasks) items.push(taskToQueueItem(t));
   }
-  for (const e of input.events ?? []) items.push(eventToQueueItem(e));
+  for (const e of dedupEvents(input.events ?? [])) items.push(eventToQueueItem(e));
   return sortQueue(items);
+}
+
+function eventKey(e: CalendarEvent): string {
+  const date = (e.start || '').slice(0, 10);
+  return `${e.title.trim().toLowerCase()}|${date}`;
+}
+
+/** Deduplicate calendar events by normalized title + start date (first wins). */
+export function dedupEvents(events: CalendarEvent[]): CalendarEvent[] {
+  const seen = new Set<string>();
+  const out: CalendarEvent[] = [];
+  for (const e of events) {
+    const k = eventKey(e);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(e);
+  }
+  return out;
 }

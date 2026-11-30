@@ -66,3 +66,26 @@ describe('merge edge cases', () => {
     expect(q[0].id).toBe('b');
   });
 });
+
+describe('dedupEvents', () => {
+  it('dedupes by title+date across sources, first wins', async () => {
+    const { dedupEvents } = await import('../src/core/merge');
+    const evs = [
+      { id: 'a', title: 'Team standup', start: '2026-11-30T09:00', allDay: false, tags: [] },
+      { id: 'b', title: 'team standup', start: '2026-11-30T09:00', allDay: false, tags: [] },
+      { id: 'c', title: 'Team standup', start: '2026-12-01T09:00', allDay: false, tags: [] },
+    ];
+    const out = dedupEvents(evs);
+    expect(out.length).toBe(2);
+    expect(out[0].id).toBe('a');
+    expect(out[1].id).toBe('c');
+  });
+  it('mergeInbox dedupes events', async () => {
+    const { mergeInbox } = await import('../src/core/merge');
+    const q = mergeInbox({ events: [
+      { id: 'a', title: 'Standup', start: '2026-11-30T09:00', allDay: false, tags: [] },
+      { id: 'b', title: 'Standup', start: '2026-11-30T09:00', allDay: false, tags: [] },
+    ]});
+    expect(q.filter(i => i.kind === 'event').length).toBe(1);
+  });
+});

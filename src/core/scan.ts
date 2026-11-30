@@ -5,7 +5,7 @@ import {
   parseTasksJson, parseTasksMarkdown, parseNotesMarkdown,
   parseEventsJson, parseEventsMarkdown,
 } from './loaders.js';
-import { mergeInbox, type InboxInput } from './merge.js';
+import { mergeInbox, dedupEvents, type InboxInput } from './merge.js';
 import { parseIcs } from './calendar.js';
 import type { QueueItem } from './types.js';
 
@@ -49,6 +49,7 @@ export function scanDataFolder(root: string, opts: { dataFolder?: string } = {})
     else events.push(...parseEventsMarkdown(content, rel));
   }
 
-  const input: InboxInput = { tasks, notes, events };
+  const deduped = dedupEvents(events);
+  const input: InboxInput = { tasks, notes, events: deduped };
   return { ...input, queue: mergeInbox(input) };
 }
