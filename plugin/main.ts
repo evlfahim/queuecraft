@@ -1,4 +1,4 @@
-import { ItemView, Plugin, Notice, TFile, TFolder } from 'obsidian';
+import { ItemView, Plugin, Notice, TFile, TFolder, Vault } from 'obsidian';
 import { mergeInbox } from '../src/core/merge.js';
 import { prioritizeQueue } from '../src/core/score.js';
 import { parseTasksMarkdown, parseNotesMarkdown, parseEventsMarkdown, parseEventsJson, parseTasksJson } from '../src/core/loaders.js';
@@ -9,8 +9,17 @@ import type { QueueItem, Task, Note, CalendarEvent } from '../src/core/types.js'
 
 const VIEW_TYPE = 'queuecraft-view';
 
+export interface QueueCraftSettings {
+  dataFolder: string;
+}
+
+const DEFAULT_SETTINGS: QueueCraftSettings = { dataFolder: 'QueueCraft' };
+
 export default class QueueCraftPlugin extends Plugin {
+  settings: QueueCraftSettings = { ...DEFAULT_SETTINGS };
+
   async onload() {
+    await this.loadSettings();
     this.registerView(VIEW_TYPE, (leaf) => new QueueCraftView(leaf, this));
     this.addRibbonIcon('list-checks', 'QueueCraft', () => {
       this.activateView();
@@ -20,6 +29,31 @@ export default class QueueCraftPlugin extends Plugin {
       name: 'Open QueueCraft',
       callback: () => this.activateView(),
     });
+    this.registerEvent(
+      this.app.vault.on('modify', () => this.refreshViews()),
+    );
+    this.registerEvent(
+      this.app.vault.on('create', () => this.refreshViews()),
+    );
+    this.registerEvent(
+      this.app.vault.on('delete', () => this.refreshViews()),
+    );
+  }
+
+  async loadSettings() {
+    const data = await this.loadData();
+    this.settings = { ...DEFAULT_SETTINGS, ...(data ?? {}) };
+  }
+
+  async saveSettings() {
+    await this.saveData(this.settings);
+  }
+
+  refreshViews() {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+      const view = leaf.view;
+      if (view instanceof QueueCraftView) view.refresh().catch(() => {});
+    }
   }
 
   async activateView() {
@@ -33,9 +67,26 @@ export default class QueueCraftPlugin extends Plugin {
   }
 }
 
+function walkFiles(vault: Vault, folder: string): TFile[] {
+  const dir = vault.getAbstractFileByPath(folder);
+  const out: TFile[] = [];
+  if (dir instanceof TFolder) {
+    const stack: TFolder[] = [dir];
+    while (stack.length) {
+      const cur = stack.pop()!;
+      for (const child of cur.children) {
+        if (child instanceof TFolder) stack.push(child);
+        else if (child instanceof TFile) out.push(child);
+      }
+    }
+  }
+  return out;
+}
+
 class QueueCraftView extends ItemView {
   plugin: QueueCraftPlugin;
   items: Array<{ item: QueueItem; score: number; reasons: any[] }> = [];
+  contextTags: string[] = [];
 
   constructor(leaf: any, plugin: QueueCraftPlugin) {
     super(leaf);
@@ -52,34 +103,27 @@ class QueueCraftView extends ItemView {
 
   async onClose() {}
 
+  get dataFolder(): string {
+    return this.plugin.settings?.dataFolder ?? 'QueueCraft';
+  }
+
   async refresh() {
-    const folder = (this.plugin as any).settings?.dataFolder ?? 'QueueCraft';
+    const folder = this.dataFolder;
+    const vault = this.app.vault;
     const tasks: Task[] = [];
     const notes: Note[] = [];
     const events: CalendarEvent[] = [];
 
-    const vault = this.app.vault;
-    const walk = async (folder: string): Promise<TFile[]> => {
-      const out: TFile[] = [];
-      const dir = vault.getAbstractFileByPath(folder);
-      if (dir instanceof TFolder) {
-        for (const child of dir.children) {
-          if (child instanceof TFile) out.push(child);
-        }
-      }
-      return out;
-    };
-
-    for (const f of await walk(`${folder}/todos`)) {
+    for (const f of walkFiles(vault, `${folder}/todos`)) {
       const content = await vault.read(f);
       if (f.extension === 'json') tasks.push(...parseTasksJson(content).map(t => ({ ...t, sourceFile: f.path })));
-      else tasks.push(...parseTasksMarkdown(content, f.path));
+      else if (f.extension === 'md') tasks.push(...parseTasksMarkdown(content, f.path));
     }
-    for (const f of await walk(`${folder}/notes`)) {
+    for (const f of walkFiles(vault, `${folder}/notes`)) {
       if (f.extension !== 'md') continue;
       notes.push(parseNotesMarkdown(await vault.read(f), f.path));
     }
-    for (const f of await walk(`${folder}/calendar`)) {
+    for (const f of walkFiles(vault, `${folder}/calendar`)) {
       const content = await vault.read(f);
       if (f.extension === 'json') events.push(...parseEventsJson(content));
       else if (f.extension === 'ics') events.push(...parseIcs(content));
@@ -87,7 +131,7 @@ class QueueCraftView extends ItemView {
     }
 
     const queue = mergeInbox({ tasks, notes, events });
-    this.items = prioritizeQueue(queue, { contextTags: [] });
+    this.items = prioritizeQueue(queue, { contextTags: this.contextTags });
     this.render();
   }
 
@@ -103,16 +147,25 @@ class QueueCraftView extends ItemView {
       const text = input.value.trim();
       if (!text) return;
       const parsed = parseQuickAdd(text);
-      const folder = (this.plugin as any).settings?.dataFolder ?? 'QueueCraft';
+      if (!parsed.title) { new Notice('QueueCraft: empty quick-add'); return; }
+      const folder = this.dataFolder;
       const path = `${folder}/todos/quickadd.md`;
-      const line = `- [ ] ${parsed.title}${parsed.due ? ` @${parsed.due}` : ''}${parsed.tags.length ? ' ' + parsed.tags.map(t => '#' + t).join(' ') : ''}${parsed.project ? ' +' + parsed.project : ''}\n`;
+      const tags = parsed.tags.map(t => `#${t}`).join(' ');
+      const proj = parsed.project ? `+${parsed.project}` : '';
+      const line = `- [ ] ${parsed.title}${tags ? ' ' + tags : ''}${proj ? ' ' + proj : ''}`.replace(/\s+/g, ' ').trim();
+      const meta: string[] = [];
+      if (parsed.due) meta.push(`  due: ${parsed.due}`);
+      if (parsed.priority) meta.push(`  priority: ${parsed.priority}`);
+      if (parsed.waitingOn) meta.push(`  waiting-on: ${parsed.waitingOn}`);
+      const block = meta.length ? `${line}\n${meta.join('\n')}\n` : `${line}\n`;
       const file = this.app.vault.getAbstractFileByPath(path);
-      if (file) await this.app.vault.append(file as TFile, line);
-      else {
+      if (file instanceof TFile) {
+        await this.app.vault.append(file, block);
+      } else {
         const folderPath = `${folder}/todos`;
         const dir = this.app.vault.getAbstractFileByPath(folderPath);
         if (!dir) await this.app.vault.createFolder(folderPath);
-        await this.app.vault.create(path, line);
+        await this.app.vault.create(path, block);
       }
       input.value = '';
       new Notice('QueueCraft: added');
@@ -121,8 +174,20 @@ class QueueCraftView extends ItemView {
     btn.addEventListener('click', submit);
     input.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') submit(); });
 
+    const ctx = root.createDiv({ cls: 'queuecraft-context' });
+    ctx.createEl('span', { text: 'Context tags:' });
+    const ctxInput = ctx.createEl('input', { type: 'text', placeholder: 'e.g. work, home' });
+    ctxInput.value = this.contextTags.join(', ');
+    const ctxBtn = ctx.createEl('button', { text: 'Set' });
+    const setCtx = async () => {
+      this.contextTags = ctxInput.value.split(',').map(s => s.trim()).filter(Boolean);
+      await this.refresh();
+    };
+    ctxBtn.addEventListener('click', setCtx);
+    ctxInput.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') setCtx(); });
+
     if (!this.items.length) {
-      root.createEl('p', { text: 'Queue is empty. Add a task above or create files under QueueCraft/todos, QueueCraft/notes, QueueCraft/calendar.' });
+      root.createEl('p', { text: `Queue is empty. Add a task above or create files under ${this.dataFolder}/todos, ${this.dataFolder}/notes, ${this.dataFolder}/calendar.` });
       return;
     }
 
@@ -149,23 +214,40 @@ class QueueCraftView extends ItemView {
 
   async doAction(item: QueueItem, type: 'done' | 'snooze' | 'reschedule') {
     const patch = applyAction(item, type);
-    new Notice(`QueueCraft: ${type} — ${item.title}`);
-    // Persist by editing the source markdown file line if possible
-    if (item.sourceFile) {
-      const file = this.app.vault.getAbstractFileByPath(item.sourceFile);
-      if (file instanceof TFile) {
-        const content = await this.app.vault.read(file);
-        const lines = content.split('\n');
-        const idx = lines.findIndex(l => l.includes(item.title));
-        if (idx >= 0) {
-          let line = lines[idx];
-          if (type === 'done') line = line.replace(/- \[ \]/, '- [x]');
-          else if (patch.due) line = line.replace(/@\S+/, `@${patch.due}`);
-          lines[idx] = line;
-          await this.app.vault.modify(file, lines.join('\n'));
-        }
+    if (!item.sourceFile || item.kind !== 'task') {
+      new Notice(`QueueCraft: ${type} — ${item.title} (not a markdown task; not written)`);
+      await this.refresh();
+      return;
+    }
+    const file = this.app.vault.getAbstractFileByPath(item.sourceFile);
+    if (!(file instanceof TFile)) {
+      new Notice('QueueCraft: source file not found');
+      return;
+    }
+    const content = await this.app.vault.read(file);
+    const lines = content.split('\n');
+    const idx = lines.findIndex(l => l.includes(item.title));
+    if (idx < 0) {
+      new Notice('QueueCraft: could not find task line');
+      return;
+    }
+    let line = lines[idx];
+    if (type === 'done') {
+      line = line.replace(/- \[( |x|X)\]/, '- [x]');
+    } else if (patch.due) {
+      // update or insert a due: meta line directly under the task line
+      const next = lines[idx + 1] ?? '';
+      if (/^\s*due:/i.test(next)) {
+        lines[idx + 1] = `  due: ${patch.due}`;
+      } else {
+        // remove any inline @date token from the task line
+        line = line.replace(/\s*@\S+/, '');
+        lines.splice(idx + 1, 0, `  due: ${patch.due}`);
       }
     }
+    lines[idx] = line;
+    await this.app.vault.modify(file, lines.join('\n'));
+    new Notice(`QueueCraft: ${type} — ${item.title}`);
     await this.refresh();
   }
 }
