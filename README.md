@@ -10,11 +10,12 @@ npm run build
 npm start          # serves UI on http://localhost:4173
 ```
 
-Data lives in `data/` (todos/, notes/, calendar/) as Markdown/JSON. Override with `QUEUECRAFT_DATA=/path/to/folder` and `PORT=8080`.
+Data lives in `data/` (todos/, notes/, calendar/) as Markdown/JSON/ICS. Calendar folder accepts `.md`, `.json` and `.ics` (iCalendar export) files. Override with `QUEUECRAFT_DATA=/path/to/folder` and `PORT=8080`.
 
 ## Features
 
 - Unified inbox: todos + notes (incl. checklist tasks) + calendar events
+- Calendar integration: reads local `.ics` exports; `/api/today` returns today's events; UI shows a "Today's events" panel
 - Explainable prioritization: each item shows reasons (overdue, due-today, due-soon, context match, waiting-on, event-today, priority)
 - Quick-add with `@today`/`@tomorrow`/`@in-3-days`/`#tag`/`+project`/`30m`/`!high`/`~waitingOn`
 - Daily view with next-action highlight and one-click done/snooze/reschedule

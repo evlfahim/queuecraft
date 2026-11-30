@@ -4,6 +4,8 @@ const emptyEl = document.getElementById('empty');
 const inputEl = document.getElementById('quickadd-input');
 const btnEl = document.getElementById('quickadd-btn');
 const contextEl = document.getElementById('context-input');
+const todayEl = document.getElementById('today');
+const todayList = document.getElementById('today-list');
 
 let items = [];
 
@@ -13,10 +15,24 @@ function contextTags() {
 
 async function load() {
   const ctx = contextTags().join(',');
-  const res = await fetch(`/api/queue?context=${encodeURIComponent(ctx)}`);
-  const data = await res.json();
+  const [qRes, tRes] = await Promise.all([
+    fetch(`/api/queue?context=${encodeURIComponent(ctx)}`),
+    fetch('/api/today'),
+  ]);
+  const data = await qRes.json();
+  const tData = await tRes.json();
   items = data.items ?? [];
+  renderToday(tData.events ?? []);
   render();
+}
+
+function renderToday(events) {
+  if (!events.length) { todayEl.hidden = true; todayList.innerHTML = ''; return; }
+  todayEl.hidden = false;
+  todayList.innerHTML = events.map(e => {
+    const time = e.allDay ? 'All day' : (e.start.slice(11,16) || '');
+    return `<li><span class="time">${escapeHtml(time)}</span> <span class="title">${escapeHtml(e.title)}</span>${e.location ? ` <span class="loc">@ ${escapeHtml(e.location)}</span>` : ''}</li>`;
+  }).join('');
 }
 
 function render() {

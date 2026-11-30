@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import { scanDataFolder } from './core/scan.js';
+import { todaysEvents } from './core/calendar.js';
 import { prioritizeQueue } from './core/score.js';
 import { parseQuickAdd } from './core/quickadd.js';
 import { applyAction } from './core/actions.js';
@@ -67,6 +68,11 @@ function appendQuickAdd(text: string): void {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    if (req.method === 'GET' && url.pathname === '/api/today') {
+      const scan = scanDataFolder(ROOT);
+      const events = todaysEvents(scan.events ?? []);
+      return send(res, 200, JSON.stringify({ events }));
+    }
     if (req.method === 'GET' && url.pathname === '/api/queue') {
       const context = (url.searchParams.get('context') ?? '').split(',').map(s => s.trim()).filter(Boolean);
       return send(res, 200, JSON.stringify({ items: buildQueue(context), root: ROOT }));

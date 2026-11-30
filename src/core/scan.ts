@@ -6,6 +6,7 @@ import {
   parseEventsJson, parseEventsMarkdown,
 } from './loaders.js';
 import { mergeInbox, type InboxInput } from './merge.js';
+import { parseIcs } from './calendar.js';
 import type { QueueItem } from './types.js';
 
 function listFiles(dir: string, exts: string[]): string[] {
@@ -39,10 +40,11 @@ export function scanDataFolder(root: string): ScanResult {
     const content = readFileSync(f, 'utf8');
     notes.push(parseNotesMarkdown(content, relative(root, f)));
   }
-  for (const f of listFiles(join(root, 'calendar'), ['.md', '.json'])) {
+  for (const f of listFiles(join(root, 'calendar'), ['.md', '.json', '.ics'])) {
     const content = readFileSync(f, 'utf8');
     const rel = relative(root, f);
     if (f.endsWith('.json')) events.push(...parseEventsJson(content));
+    else if (f.endsWith('.ics')) events.push(...parseIcs(content));
     else events.push(...parseEventsMarkdown(content, rel));
   }
 
