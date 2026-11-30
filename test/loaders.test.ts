@@ -56,3 +56,12 @@ describe('parseEventsJson', () => {
     expect(ev[0].title).toBe('Sync');
   });
 });
+
+describe('quick-add token stripping', () => {
+  it('strips @date/#tag/+project/!priority from task titles', () => {
+    const tasks = parseTasksMarkdown('- [ ] Review Q4 plan @tomorrow #work +planning !high\n');
+    expect(tasks[0].title).toBe('Review Q4 plan');
+    expect(tasks[0].tags).toContain('work');
+    expect(tasks[0].project).toBe('planning');
+  });
+});

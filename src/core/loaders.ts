@@ -25,12 +25,18 @@ function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'item';
 }
 
+const DATE_TOKEN_RE = /^(?:today|tomorrow|day-after|dayafter|next-week|nextweek|in-3-days|in3days|\d{4}-\d{2}-\d{2})$/i;
+
 function extractInlineTags(text: string): { tags: string[]; project?: string; title: string } {
   const tags: string[] = [];
   let project: string | undefined;
-  const title = text.replace(/(^|\s)#([A-Za-z0-9_-]+)/g, (_, __, t) => { tags.push(t); return ' '; })
-    .replace(/(^|\s)\+([A-Za-z0-9_-]+)/g, (_, __, p) => { project = p; return ' '; })
-    .replace(/\s+/g, ' ').trim();
+  const title = text.split(/\s+/).filter(tok => {
+    if (/^#[A-Za-z0-9_-]+$/.test(tok)) { tags.push(tok.slice(1)); return false; }
+    if (/^\+[A-Za-z0-9_-]+$/.test(tok)) { project = tok.slice(1); return false; }
+    if (/^!(high|medium|low)$/i.test(tok)) return false;
+    if (/^@[A-Za-z0-9_-]+$/.test(tok) && DATE_TOKEN_RE.test(tok.slice(1))) return false;
+    return true;
+  }).join(' ').trim();
   return { tags, project, title };
 }
 
