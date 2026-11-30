@@ -119,3 +119,12 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`QueueCraft UI on http://localhost:${PORT} (data: ${ROOT})`);
 });
+
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`QueueCraft: port ${PORT} is already in use. Set PORT to a different port (e.g. PORT=${PORT + 1} npm start).`);
+    process.exit(1);
+  }
+  console.error(`QueueCraft: server error: ${err.message}`);
+  process.exit(1);
+});
