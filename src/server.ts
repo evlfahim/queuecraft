@@ -4,7 +4,7 @@ import { join, extname, normalize } from 'node:path';
 import { scanDataFolder } from './core/scan.js';
 import { todaysEvents } from './core/calendar.js';
 import { prioritizeQueue } from './core/score.js';
-import { parseQuickAdd } from './core/quickadd.js';
+import { appendQuickAdd } from './core/add.js';
 import { applyAction } from './core/actions.js';
 import { loadState, saveState, applyOverrides } from './core/state.js';
 import type { QueueItem } from './core/types.js';
@@ -47,23 +47,6 @@ function buildQueue(contextTags: string[]) {
   }));
 }
 
-function appendQuickAdd(text: string): void {
-  const parsed = parseQuickAdd(text);
-  if (!parsed.title) throw new Error('Empty quick-add');
-  const dir = join(ROOT, 'todos');
-  mkdirSync(dir, { recursive: true });
-  const file = join(dir, 'quickadd.md');
-  const tags = parsed.tags.map(t => `#${t}`).join(' ');
-  const proj = parsed.project ? `+${parsed.project}` : '';
-  const line = `- [ ] ${parsed.title} ${tags} ${proj}`.replace(/\s+/g, ' ').trim();
-  const meta: string[] = [];
-  if (parsed.due) meta.push(`  due: ${parsed.due}`);
-  if (parsed.priority) meta.push(`  priority: ${parsed.priority}`);
-  if (parsed.waitingOn) meta.push(`  waiting-on: ${parsed.waitingOn}`);
-  const block = meta.length ? `${line}\n${meta.join('\n')}\n` : `${line}\n`;
-  const existing = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  writeFileSync(file, existing + block);
-}
 
 const server = createServer(async (req, res) => {
   try {
@@ -96,7 +79,7 @@ const server = createServer(async (req, res) => {
       const body = JSON.parse(await readBody(req));
       const text = String(body?.text ?? '').trim();
       if (!text) return send(res, 400, JSON.stringify({ error: 'text required' }));
-      appendQuickAdd(text);
+      appendQuickAdd(ROOT, text);
       const context = (url.searchParams.get('context') ?? '').split(',').map(s => s.trim()).filter(Boolean);
       return send(res, 200, JSON.stringify({ items: buildQueue(context) }));
     }

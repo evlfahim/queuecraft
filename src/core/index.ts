@@ -7,3 +7,4 @@ export * from './quickadd.js';
 export * from './actions.js';
 export * from './state.js';
 export * from './calendar.js';
+export * from './add.js';

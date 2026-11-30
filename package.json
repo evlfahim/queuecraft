@@ -10,7 +10,8 @@
     "dev": "vite",
     "start": "node dist/server.js",
     "ui": "node dist/server.js",
-    "dev:ui": "node dist/server.js"
+    "dev:ui": "node dist/server.js",
+    "cli": "node dist/cli.js"
   },
   "keywords": [],
   "author": "",
@@ -21,5 +22,8 @@
     "vitest": "^5.1.2"
   },
   "type": "module",
-  "types": "dist/core/index.d.ts"
+  "types": "dist/core/index.d.ts",
+  "bin": {
+    "queuecraft": "dist/cli.js"
+  }
 }

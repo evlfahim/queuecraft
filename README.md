@@ -21,6 +21,17 @@ Data lives in `data/` (todos/, notes/, calendar/) as Markdown/JSON/ICS. Calendar
 - Daily view with next-action highlight and one-click done/snooze/reschedule
 - Local-first: plain Markdown/JSON, no cloud account
 
+## CLI
+
+```bash
+npm run build
+node dist/cli.js next                 # top actionable item
+node dist/cli.js list --limit 10      # ranked queue
+node dist/cli.js add "Write report @tomorrow #work +proj !high"
+```
+
+Or install the `queuecraft` bin (`npm link`) and run `queuecraft next|list|add`. Data folder override: `QUEUECRAFT_DATA=/path`.
+
 ## Scripts
 
 - `npm run build` — compile TypeScript to dist/
@@ -29,7 +40,8 @@ Data lives in `data/` (todos/, notes/, calendar/) as Markdown/JSON/ICS. Calendar
 
 ## Project layout
 
-- `src/core/` — pure TypeScript core (types, loaders, merge, scan, score, quickadd, actions, state)
+- `src/core/` — pure TypeScript core (types, loaders, merge, scan, score, quickadd, actions, state, calendar, add)
+- `src/cli.ts` — CLI entry (next/list/add)
 - `src/server.ts` — local HTTP server (API + static UI)
 - `ui/` — static web UI (index.html, style.css, app.js)
 - `data/` — local data folder (todos/, notes/, calendar/)
