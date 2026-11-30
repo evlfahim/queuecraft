@@ -66,23 +66,36 @@ console.log(ranked[0]); // next action + reasons
 The package ships `dist/core` (JS + `.d.ts`) with an `exports` map (`.` and `./core`).
 Run `npm run build` to rebuild; `npm pack` produces the tarball.
 
-## Obsidian plugin (skeleton)
+## Obsidian plugin
 
-The Obsidian plugin lives in `plugin/` and wraps the same TypeScript core.
+The Obsidian plugin lives in `plugin/` and wraps the same TypeScript core as a sidebar view.
 
-- `plugin/manifest.json` — plugin manifest
-- `plugin/main.ts` — `QueueCraftPlugin` (ribbon icon + command) and `QueueCraftView` (sidebar `ItemView`)
-- `plugin/styles.css` — sidebar styles
-- `plugin/main.js` — bundled output (built by `npm run plugin:build`)
-
-Build:
+### Build
 
 ```sh
-npm run plugin:build   # esbuild bundle -> plugin/main.js
+npm install
+npm run plugin:build   # esbuild bundle -> plugin/main.js (+ sourcemap)
 npm run plugin:check   # typecheck plugin + core
 ```
 
-Install: copy `plugin/manifest.json`, `plugin/main.js`, `plugin/styles.css` into `<vault>/.obsidian/plugins/queuecraft/`, then enable QueueCraft in Obsidian settings. The view reads `QueueCraft/todos`, `QueueCraft/notes`, `QueueCraft/calendar` inside the vault and renders the prioritized queue with reason badges, quick-add, and done/snooze/reschedule actions.
+### Install
+
+1. Build the plugin (`npm run plugin:build`).
+2. Copy `plugin/manifest.json`, `plugin/main.js` and `plugin/styles.css` into `<vault>/.obsidian/plugins/queuecraft/`.
+3. In Obsidian, open Settings → Community plugins, enable **QueueCraft**.
+4. Open the ribbon icon (or run the "QueueCraft: Open queue" command) to open the sidebar view.
+
+The view reads `<dataFolder>/todos`, `<dataFolder>/notes` and `<dataFolder>/calendar` inside the vault (default `QueueCraft/`) and renders the prioritized queue with reason badges, a next-action highlight, quick-add, and done/snooze/reschedule actions that edit the source Markdown in place. The view refreshes automatically when files change.
+
+### Settings
+
+Open Settings → QueueCraft to configure:
+
+- **Data folder** — vault subfolder containing `todos/`, `notes/`, `calendar/` (default `QueueCraft`)
+- **Waiting tags** — tags that mark an item as waiting (penalized in scoring)
+- **Scoring weights** — overdue, due-today, due-soon, context, waiting, event-today, priority, done
+
+Settings are stored via Obsidian's `loadData`/`saveData` (plugin data.json).
 
 ## Settings
 
